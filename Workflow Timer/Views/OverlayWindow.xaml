@@ -6,7 +6,7 @@
         WindowStyle="None" ResizeMode="NoResize"
         ShowInTaskbar="False" Topmost="True"
         Background="Transparent" Foreground="{DynamicResource WorkflowTextBrush}" AllowsTransparency="True">
-    <Border Background="{DynamicResource WorkflowOverlayBrush}" BorderBrush="{DynamicResource WorkflowOverlayBorderBrush}"
+    <Border x:Name="WidgetSurface" Background="{DynamicResource WorkflowOverlayBrush}" BorderBrush="{DynamicResource WorkflowOverlayBorderBrush}"
             BorderThickness="2" CornerRadius="10" Padding="14">
         <Grid>
             <Grid.RowDefinitions>
@@ -23,9 +23,12 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Time remaining. Drag the countdown to move the widget when Free drag is enabled." x:Name="TimeText" Text="00:00:00" Foreground="{DynamicResource WorkflowTimerAccentBrush}"
-                           FontSize="32" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"
-                           Background="Transparent" MouseLeftButtonDown="StateText_MouseLeftButtonDown"/>
+                <Viewbox Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly"
+                         HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                    <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Time remaining. Drag the countdown to move the widget when Free drag is enabled." x:Name="TimeText" Text="00:00:00" Foreground="{DynamicResource WorkflowTimerAccentBrush}"
+                               FontSize="32" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"
+                               Background="Transparent" MouseLeftButtonDown="StateText_MouseLeftButtonDown"/>
+                </Viewbox>
                 <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" x:Name="CompactButton" Grid.Column="1" Content="−" FontSize="16" Width="28" Height="28"
                         MinWidth="0" Padding="0" VerticalAlignment="Center" Margin="4,0,0,0"
                         ToolTip="Switch between the compact timer and full widget." Click="CompactButton_Click"/>

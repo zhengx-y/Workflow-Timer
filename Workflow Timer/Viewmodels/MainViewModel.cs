@@ -1,6 +1,5 @@
 using System;
 using System.Collections.ObjectModel;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Workflow_Timer.Commands;
@@ -74,8 +73,14 @@ namespace Workflow_Timer.Viewmodels
             NotifyGuidance();
         }
         public ICommand ToggleThemeCommand { get; }
-        public string ThemeToggleText => CurrentSettings.Theme == Workflow_Timer.Enums.ThemeMode.Dark
-            ? "Light mode" : "Dark mode";
+        // Display the active theme; clicking still cycles Light -> Dark -> Custom -> Light.
+        public string ThemeToggleText => CurrentSettings.Theme switch
+        {
+            Workflow_Timer.Enums.ThemeMode.Light => "Light mode",
+            Workflow_Timer.Enums.ThemeMode.Dark => "Dark mode",
+            Workflow_Timer.Enums.ThemeMode.Custom => "Custom mode",
+            _ => "Light mode"
+        };
         public string? SettingsLoadWarning { get; private set; }
         public bool IsFocusReminderVisible => _focusReminder.IsVisible;
         public bool IsFocusReminderAttentionActive => _focusReminder.IsAttentionActive;
@@ -241,7 +246,7 @@ namespace Workflow_Timer.Viewmodels
             _workflowTimer.RemainingTime;
 
         public string RemainingTimeText =>
-    RemainingTime.ToString(@"hh\:mm\:ss");
+    $"{(long)RemainingTime.TotalHours:00}:{RemainingTime.Minutes:00}:{RemainingTime.Seconds:00}";
 
         public SessionState State =>
             _workflowTimer.State;
@@ -277,6 +282,7 @@ namespace Workflow_Timer.Viewmodels
 
         public MainViewModel()
         {
+            _actionSortTimer.Tick += (_, _) => SortActionRows();
             _presetSaveTimer.Tick += (_, _) =>
             {
                 _presetSaveTimer.Stop();
@@ -297,7 +303,7 @@ namespace Workflow_Timer.Viewmodels
                     + "Saving settings will replace the existing settings file.\n\n" + ex.Message;
             }
 
-            ThemeService.Apply(CurrentSettings.Theme);
+            ThemeService.Apply(CurrentSettings.Theme, CurrentSettings.CustomColors);
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
 
             _workflowTimer = new WorkflowTimer(
@@ -339,6 +345,7 @@ namespace Workflow_Timer.Viewmodels
                 new LauncherService());
 
             _overlayService = new OverlayService();
+            _overlayService.ConfigureOpacity(CurrentSettings.WidgetOpacity);
             _overlayService.ConfigurePosition(CurrentSettings.OverlayPosition,
                 CurrentSettings.OverlayLeft, CurrentSettings.OverlayTop,
                 CurrentSettings.HideWidget, CurrentSettings.OverlayCompact);
@@ -496,7 +503,8 @@ namespace Workflow_Timer.Viewmodels
                 throw;
             }
             CurrentSettings = settings.Copy();
-            ThemeService.Apply(CurrentSettings.Theme);
+            ThemeService.Apply(CurrentSettings.Theme, CurrentSettings.CustomColors);
+            _overlayService.ConfigureOpacity(CurrentSettings.WidgetOpacity);
             SettingsLoadWarning = null;
             _overlayService.ConfigurePosition(CurrentSettings.OverlayPosition,
                 CurrentSettings.OverlayLeft, CurrentSettings.OverlayTop,
@@ -511,26 +519,31 @@ namespace Workflow_Timer.Viewmodels
         {
             var previous = CurrentSettings.Theme;
             var candidate = CurrentSettings.Copy();
-            candidate.Theme = previous == Workflow_Timer.Enums.ThemeMode.Dark
-                ? Workflow_Timer.Enums.ThemeMode.Light : Workflow_Timer.Enums.ThemeMode.Dark;
+            candidate.Theme = previous switch
+            {
+                Workflow_Timer.Enums.ThemeMode.Light => Workflow_Timer.Enums.ThemeMode.Dark,
+                Workflow_Timer.Enums.ThemeMode.Dark => Workflow_Timer.Enums.ThemeMode.Custom,
+                _ => Workflow_Timer.Enums.ThemeMode.Light
+            };
             if (SettingsLoadWarning != null && MessageBox.Show(
                 "The existing settings could not be loaded. Saving the theme will replace the settings file. Continue?",
                 "Workflow Timer", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
             try
             {
-                ThemeService.Apply(candidate.Theme);
+                ThemeService.Apply(candidate.Theme, candidate.CustomColors);
                 _settingsService.Save(candidate);
             }
             catch (Exception ex)
             {
-                ThemeService.Apply(previous);
+                ThemeService.Apply(previous, CurrentSettings.CustomColors);
                 MessageBox.Show("Could not save the theme: " + ex.Message, "Workflow Timer",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             CurrentSettings = candidate;
             SettingsLoadWarning = null;
+            _overlayService.ConfigureOpacity(CurrentSettings.WidgetOpacity);
             OnPropertyChanged(nameof(CurrentSettings));
             OnPropertyChanged(nameof(ThemeToggleText));
         }
@@ -907,9 +920,38 @@ namespace Workflow_Timer.Viewmodels
             NotifyActionDraft();
         }
 
+        private readonly global::System.Windows.Threading.DispatcherTimer _actionSortTimer = new()
+        {
+            Interval = TimeSpan.FromMilliseconds(220)
+        };
+
+        private void RequestActionSort()
+        {
+            _actionSortTimer.Stop();
+            _actionSortTimer.Start();
+        }
+
         public void SortActionRows()
         {
-            var ordered = ScheduledActions.OrderBy(row => row.Action.OffsetFromStart).ToList();
+            // A valid offset draft can precede persistence (for example, an action missing a URL).
+            // Reorder only after the offset spinner is no longer being edited.
+            if (global::System.Windows.Input.Keyboard.FocusedElement is DependencyObject focused)
+            {
+                for (DependencyObject? node = focused; node != null;
+                     node = global::System.Windows.Media.VisualTreeHelper.GetParent(node))
+                {
+                    if (node is Workflow_Timer.Views.Controls.TimeSpinnerControl spinner &&
+                        spinner.UseConstantFormat && spinner.IsKeyboardFocusWithin)
+                    {
+                        _actionSortTimer.Stop();
+                        return;
+                    }
+                }
+            }
+            _actionSortTimer.Stop();
+            var ordered = ScheduledActions.OrderBy(row =>
+                TimeSpan.TryParseExact(row.OffsetText, "c", CultureInfo.InvariantCulture,
+                    out var offset) && offset >= TimeSpan.Zero ? offset : row.Action.OffsetFromStart).ToList();
             for (int i = 0; i < ordered.Count; i++)
             {
                 int previous = ScheduledActions.IndexOf(ordered[i]);
@@ -1140,17 +1182,22 @@ namespace Workflow_Timer.Viewmodels
             }
         }
 
-        private static string NextAvailableName(string prefix, IEnumerable<string> existingNames)
+        // Find the lowest unused suffix, reusing numbers released by deletion.
+        private static string NextNumberedName(string prefix, IEnumerable<string?> existingNames)
         {
-            var used = new HashSet<string>(
-                existingNames.Select(name => name?.Trim() ?? string.Empty),
-                StringComparer.OrdinalIgnoreCase);
-            for (int number = 1; ; number++)
+            var taken = new HashSet<int>();
+            foreach (string? name in existingNames)
             {
-                string candidate = prefix + " " + number.ToString(CultureInfo.InvariantCulture);
-                if (!used.Contains(candidate))
-                    return candidate;
+                if (name == null || !name.StartsWith(prefix + " ", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string suffix = name[(prefix.Length + 1)..];
+                if (int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n > 0)
+                    taken.Add(n);
             }
+            int number = 1;
+            while (taken.Contains(number) && number < int.MaxValue)
+                number++;
+            return prefix + " " + number.ToString(CultureInfo.InvariantCulture);
         }
 
         private void CreatePreset()
@@ -1161,7 +1208,7 @@ namespace Workflow_Timer.Viewmodels
             var preset = new Preset
             {
                 Id = Guid.NewGuid(),
-                Name = NextAvailableName("New Preset", Presets.Select(p => p.Name)),
+                Name = NextNumberedName("New Preset", Presets.Select(p => p.Name)),
                 Session = new TimerSession
                 {
                     Label = "Work",
@@ -1315,8 +1362,8 @@ namespace Workflow_Timer.Viewmodels
             if (!CanEditActions()) return;
             var row = new ScheduledActionViewModel(new ScheduledAction
             {
-                Name = NextAvailableName("New Action", ScheduledActions.Select(action => action.Name)
-                    .Concat(SelectedPreset!.Session.Actions.Select(action => action.Name))),
+                Name = NextNumberedName("New Action",
+                    ScheduledActions.Select(row => row.Name).Concat(SelectedPreset!.Session.Actions.Select(action => action.Name))),
                 Target = string.Empty, Enabled = true,
                 OffsetFromStart = TimeSpan.Zero
             }, AutoSaveAction);
@@ -1332,6 +1379,7 @@ namespace Workflow_Timer.Viewmodels
             if (!CanEditActions() || !ScheduledActions.Contains(row)) return;
             if (HasUnsavedPresetChanges && !HasPresetEditError) FlushPresetSave(row);
             SaveActionDraft(row);
+            RequestActionSort();
         }
 
         private void SaveActionDraft(ScheduledActionViewModel row)

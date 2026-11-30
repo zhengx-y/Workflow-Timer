@@ -40,13 +40,124 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="WorkflowSecondaryButton" TargetType="Button" BasedOn="{StaticResource WorkflowPrimaryButton}">
+        <Setter Property="Background" Value="{DynamicResource WorkflowSecondaryButtonBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowSecondaryButtonTextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/>
+    </Style>
     <Style x:Key="WorkflowDangerButton" TargetType="Button" BasedOn="{StaticResource WorkflowPrimaryButton}">
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowDangerButtonTextBrush}"/>
         <Setter Property="Background" Value="{DynamicResource WorkflowDangerButtonBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource WorkflowDangerButtonBrush}"/>
     </Style>
     <Style x:Key="WorkflowSuccessButton" TargetType="Button" BasedOn="{StaticResource WorkflowPrimaryButton}">
         <Setter Property="Background" Value="{DynamicResource WorkflowSuccessButtonBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource WorkflowSuccessButtonBrush}"/>
+    </Style>
+    <!-- Shared non-editable ComboBox template. The standard WPF template can
+         draw system-white selection chrome even when Background is set. -->
+    <Style x:Key="WorkflowThemedComboBoxItem" TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/>
+        <Setter Property="Padding" Value="9,6"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                    <Border x:Name="ItemFrame" Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter ContentSource="Content"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="ItemFrame" Property="Background" Value="{DynamicResource WorkflowAccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource WorkflowAccentTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemFrame" Property="Background" Value="{DynamicResource WorkflowAccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource WorkflowAccentTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="ItemFrame" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="WorkflowThemedComboBox" TargetType="{x:Type ComboBox}">
+        <Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="9,5"/>
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource WorkflowThemedComboBoxItem}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBox}">
+                    <Grid x:Name="ComboRoot" SnapsToDevicePixels="True">
+                        <Border x:Name="ComboFrame" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4"/>
+                        <ToggleButton x:Name="DropDownToggle" Background="Transparent"
+                                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                      Width="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                      BorderThickness="0" Focusable="False" ClickMode="Press"
+                                      IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                     />
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <Grid Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="28"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" Margin="10,0,2,0"
+                                                  VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                  IsHitTestVisible="False" RecognizesAccessKey="True"
+                                                  Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                                  TextElement.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"/>
+                                <Path Grid.Column="1" Width="9" Height="5" Stretch="Fill"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Data="M 0 0 L 4.5 5 L 9 0 Z"/>
+                            </Grid>
+                        </ToggleButton>
+                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom"
+                               IsOpen="{TemplateBinding IsDropDownOpen}" PlacementTarget="{Binding ElementName=DropDownToggle}" Focusable="False"
+                               PopupAnimation="Fade">
+                            <Border x:Name="DropDownFrame" MinWidth="{Binding PlacementTarget.ActualWidth, ElementName=PART_Popup}"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                    Background="{DynamicResource WorkflowInputBrush}"
+                                    BorderBrush="{DynamicResource WorkflowBorderBrush}"
+                                    BorderThickness="1" CornerRadius="4">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                              CanContentScroll="True">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="ComboFrame" Property="BorderBrush" Value="{DynamicResource WorkflowAccentBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="ComboRoot" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <!-- Shared tooltips use the active theme and wrap long explanations. -->
     <Style TargetType="{x:Type ToolTip}">

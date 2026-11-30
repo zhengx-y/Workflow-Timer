@@ -1,6 +1,7 @@
-﻿<UserControl x:Class="Workflow_Timer.Views.MainWindowControls.PresetControl"
+<UserControl x:Class="Workflow_Timer.Views.MainWindowControls.PresetControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             TextElement.Foreground="{DynamicResource WorkflowTextBrush}">
 
     <Border Style="{StaticResource WorkflowPanelFrame}"
             BorderThickness="1"
@@ -33,6 +34,7 @@
                 <ComboBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Select the saved routine you want to use. Stop the timer before changing presets." Grid.Column="0"
                           Margin="0,0,8,0"
                           MinHeight="30"
+                          Style="{StaticResource WorkflowThemedComboBox}"
                           ItemsSource="{Binding Presets}"
                           DisplayMemberPath="Name"
                           SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"/>
@@ -74,7 +76,7 @@
 
             </Grid>
             <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Valid preset changes are saved without a Save button." Text="Changes save automatically." FontSize="15" FontWeight="SemiBold"
-                       Foreground="{DynamicResource WorkflowTimerAccentBrush}" Margin="0,4,0,0"/>
+                       Foreground="{DynamicResource WorkflowMutedBrush}" Margin="0,4,0,0"/>
 
         </StackPanel>
     </Border>

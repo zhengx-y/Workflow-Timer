@@ -16,11 +16,14 @@ namespace Workflow_Timer.Models
         public bool LeftPanelVisible { get; set; } = true;
         public bool RightPanelVisible { get; set; } = true;
         public ThemeMode Theme { get; set; } = ThemeMode.Light;
+        public CustomThemeColors CustomColors { get; set; } = new();
         public bool VisualGuidanceEnabled { get; set; } = true;
         public OverlayPosition OverlayPosition { get; set; } = OverlayPosition.FreeDrag;
         public OverlayPosition OverlayFixedPosition { get; set; } = OverlayPosition.TopLeft;
         public bool HideWidget { get; set; } = false;
         public bool OverlayCompact { get; set; } = false;
+        // Fraction of widget background visibility (20%–100%); text and controls remain opaque.
+        public double WidgetOpacity { get; set; } = 0.85;
         // WPF device-independent coordinates; null means no saved drag position.
         public double? OverlayLeft { get; set; }
         public double? OverlayTop { get; set; }
@@ -37,6 +40,7 @@ namespace Workflow_Timer.Models
         {
             var copy = (Settings)MemberwiseClone();
             copy.Hotkeys = Hotkeys.Select(binding => binding.Copy()).ToList();
+            copy.CustomColors = CustomColors?.Copy() ?? new CustomThemeColors();
             return copy;
         }
     }

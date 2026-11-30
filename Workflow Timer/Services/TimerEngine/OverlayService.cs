@@ -13,6 +13,7 @@ namespace Workflow_Timer.Services.TimerEngine
         private double? _top;
         private bool _hidden;
         private bool _compact;
+        private double _widgetOpacity = 0.65;
 
         public event EventHandler? PauseRequested;
         public event EventHandler? ResumeRequested;
@@ -30,6 +31,12 @@ namespace Workflow_Timer.Services.TimerEngine
             _window?.SetCompact(_compact);
             _window?.ApplyPosition(_position, _left, _top);
             if (_hidden) Hide();
+        }
+
+        public void ConfigureOpacity(double opacity)
+        {
+            _widgetOpacity = opacity;
+            _window?.SetBackgroundOpacity(opacity);
         }
 
         public void Show()
@@ -62,6 +69,7 @@ namespace Workflow_Timer.Services.TimerEngine
                 return;
 
             _window = new OverlayWindow();
+            _window.SetBackgroundOpacity(_widgetOpacity);
             _window.SetCompact(_compact);
             _window.ApplyPosition(_position, _left, _top);
             _window.PositionDragged += Window_PositionDragged;

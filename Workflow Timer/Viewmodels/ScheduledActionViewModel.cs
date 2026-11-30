@@ -30,6 +30,19 @@ namespace Workflow_Timer.Viewmodels
         public bool HasPendingChanges => _error != null;
         public const string DurationConflictError = "A scheduled action starts after the work duration. Increase the work duration or shorten the Start after time.";
         public bool HasDisplayError => HasPendingChanges && Error != DurationConflictError;
+        public bool HasMissingTargetError => string.IsNullOrWhiteSpace(Target) &&
+            _error != null && _error != DurationConflictError && _error != "Enter a name." &&
+            !_error.StartsWith("Enter a valid Start after time", StringComparison.Ordinal);
+        public bool HasNonTargetDisplayError => HasDisplayError && !HasTargetDisplayError;
+        // Target-specific validation belongs under the Path/URL field, including
+        // invalid URLs, inaccessible paths and missing targets.
+        public bool HasTargetDisplayError => HasDisplayError &&
+            (_error == "Enter an existing path or website URL." ||
+             _error == "Enter an existing path or valid website URL.");
+        public string TargetDisplayError => HasTargetDisplayError
+            ? (string.IsNullOrWhiteSpace(Target) ? "No Path/URL — enter a URL or browse for a path." : _error!)
+            : string.Empty;
+
         public string? Error => _error;
         public string StatusText => HasDisplayError ? _error! : (!Enabled ? "Disabled" : IsTriggered ? "Triggered" : "Pending");
         public string ActionType => Action.ActionType.ToString();
@@ -41,6 +54,10 @@ namespace Workflow_Timer.Viewmodels
             OnPropertyChanged(nameof(Error));
             OnPropertyChanged(nameof(HasPendingChanges));
             OnPropertyChanged(nameof(HasDisplayError));
+            OnPropertyChanged(nameof(HasMissingTargetError));
+            OnPropertyChanged(nameof(HasNonTargetDisplayError));
+            OnPropertyChanged(nameof(HasTargetDisplayError));
+            OnPropertyChanged(nameof(TargetDisplayError));
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(ActionType));
             OnPropertyChanged(nameof(OffsetFromStart));

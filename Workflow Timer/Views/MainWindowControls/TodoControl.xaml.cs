@@ -1,5 +1,6 @@
 using global::System.Windows;
 using global::System.Windows.Controls;
+using global::System.Windows.Input;
 using global::System.Windows.Media;
 using global::System.Windows.Threading;
 using Workflow_Timer.Viewmodels;
@@ -26,6 +27,19 @@ namespace Workflow_Timer.Views.MainWindowControls
                     title.SelectAll();
                 }
             }));
+        }
+
+        private void EditableText_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is TextBox box) box.SelectAll();
+        }
+
+        private void EditableText_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is not TextBox box || box.IsKeyboardFocusWithin) return;
+            e.Handled = true;
+            box.Focus();
+            box.SelectAll();
         }
 
         private static TextBox? FindTitle(DependencyObject parent)

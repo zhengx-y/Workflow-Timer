@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Automation;
 using System.Windows.Threading;
+using System.Windows.Media;
 using Workflow_Timer.Enums;
 
 namespace Workflow_Timer.Views
@@ -92,6 +93,17 @@ namespace Workflow_Timer.Views
                 _savedTop = Top;
                 PositionDragged?.Invoke(this, new Point(Left, Top));
             }
+        }
+
+        // Only the surface brush is translucent; timer text, borders, and controls stay opaque.
+        // Rebuild from the currently active theme brush when settings/theme change.
+        public void SetBackgroundOpacity(double opacity)
+        {
+            if (TryFindResource("WorkflowOverlayBrush") is not SolidColorBrush themeBrush)
+                return;
+            byte alpha = (byte)Math.Round(Math.Clamp(opacity, 0.20, 1.0) * 255);
+            Color color = themeBrush.Color;
+            WidgetSurface.Background = new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
         }
 
         public void SetCompact(bool compact)

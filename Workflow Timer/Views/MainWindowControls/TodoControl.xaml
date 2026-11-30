@@ -21,7 +21,7 @@
             </Setter>
         </Style>
         <DataTemplate x:Key="TodoItemTemplate">
-            <Border BorderBrush="{DynamicResource WorkflowCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6" Margin="3">
+            <Border Background="{DynamicResource WorkflowSurfaceBrush}" BorderBrush="{DynamicResource WorkflowCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6" Margin="3">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -34,10 +34,10 @@
                     </Grid.ColumnDefinitions>
                     <CheckBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" IsChecked="{Binding IsCompleted, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                               VerticalAlignment="Center" Margin="0,0,5,0" ToolTip="Check to mark this task complete; uncheck to reopen it."/>
-                    <TextBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" x:Name="TaskTitle" Grid.Column="1" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" x:Name="TaskTitle" GotKeyboardFocus="EditableText_GotKeyboardFocus" PreviewMouseLeftButtonDown="EditableText_PreviewMouseLeftButtonDown" Grid.Column="1" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              FontWeight="SemiBold" TextWrapping="Wrap" VerticalContentAlignment="Center"
                              Margin="0,0,4,0" ToolTip="Describe what you want to accomplish in a short title."/>
-                    <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" Grid.Column="2" Content="×" Padding="6,1" ToolTip="Delete this task."
+                    <Button Style="{StaticResource WorkflowSecondaryButton}" ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" Grid.Column="2" Content="×" Padding="6,1" ToolTip="Delete this task."
                             Command="{Binding DataContext.Commands.DeleteTaskCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                             CommandParameter="{Binding}"/>
                     <TextBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3,0,0"
@@ -70,19 +70,19 @@
             </DockPanel>
             <StackPanel Grid.Row="1" Margin="0,0,0,10">
                 <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Filter tasks by their titles." Text="Search titles" Foreground="{DynamicResource WorkflowMutedBrush}" FontSize="13"/>
-                <TextBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Type part of a task title to find it." Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinHeight="26"/>
+                <TextBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Type part of a task title to find it." GotKeyboardFocus="EditableText_GotKeyboardFocus" PreviewMouseLeftButtonDown="EditableText_PreviewMouseLeftButtonDown" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinHeight="26"/>
             </StackPanel>
             <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Tasks you still want to complete." Grid.Row="2" Text="Active tasks" FontWeight="SemiBold" Margin="0,0,0,4"/>
-            <ListBox x:Name="ActiveList" Grid.Row="3" ItemsSource="{Binding ActiveTasks}"
+            <ListBox Background="{DynamicResource WorkflowSurfaceBrush}" Foreground="{DynamicResource WorkflowTextBrush}" x:Name="ActiveList" Grid.Row="3" ItemsSource="{Binding ActiveTasks}"
                      Style="{StaticResource TodoListStyle}" ItemTemplate="{StaticResource TodoItemTemplate}"
                      IsEnabled="{Binding CanEditTasks}"/>
             <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Finished tasks. Uncheck one to move it back to active tasks." Grid.Row="4" Text="Completed tasks" FontWeight="SemiBold" Margin="0,10,0,4"/>
-            <ListBox Grid.Row="5" ItemsSource="{Binding CompletedTasks}"
+            <ListBox Background="{DynamicResource WorkflowSurfaceBrush}" Foreground="{DynamicResource WorkflowTextBrush}" Grid.Row="5" ItemsSource="{Binding CompletedTasks}"
                      Style="{StaticResource TodoListStyle}" ItemTemplate="{StaticResource TodoItemTemplate}"
                      IsEnabled="{Binding CanEditTasks}"/>
             <StackPanel Grid.Row="6" Margin="0,6,0,0">
                 <TextBlock Text="{Binding StorageStatus}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource WorkflowMutedBrush}"/>
-                <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Try saving unsaved task changes again." Content="Retry save" Command="{Binding Commands.RetrySaveCommand}" Margin="0,4,0,0"
+                <Button Style="{StaticResource WorkflowSecondaryButton}" ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Try saving unsaved task changes again." Content="Retry save" Command="{Binding Commands.RetrySaveCommand}" Margin="0,4,0,0"
                         Visibility="{Binding HasUnsavedChanges, Converter={StaticResource TodoVisibility}}"/>
             </StackPanel>
         </Grid>

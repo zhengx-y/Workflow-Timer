@@ -2,12 +2,37 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Workflow Timer — Settings"
-        Background="{DynamicResource WorkflowWindowBrush}"
-        Foreground="{DynamicResource WorkflowTextBrush}"
+        Background="{DynamicResource WorkflowSettingsBrush}"
+        Foreground="{DynamicResource WorkflowSettingsTextBrush}"
         FontSize="14"
         Icon="pack://application:,,,/Resources/Icons/Workflow_Timer.ico"
         Width="660" Height="740" MinWidth="520" MinHeight="380"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource WorkflowSecondaryButton}"/>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/>
+        </Style>
+        <!-- Dialog-specific text roles. Nested template headers must not fall back to WPF's
+             system foreground when switching Light/Dark/Custom during live preview. -->
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
+        </Style>
+        <Style TargetType="GroupBox">
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
+        </Style>
+        <Style TargetType="Expander">
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource WorkflowThemedComboBox}"/>
+    </Window.Resources>
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <TextBlock x:Name="UnsavedSettingsText" Text="Unsaved settings — Save to apply or Cancel to discard."
@@ -23,7 +48,7 @@
                         IsDefault="True" Command="{Binding SaveCommand}"/>
             </DockPanel>
         </StackPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="SettingsScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <TextBlock Text="Settings" FontSize="22" FontWeight="SemiBold"/>
                 <TextBlock Text="Configure startup, widget placement, focus reminders, sounds and global keyboard shortcuts."
@@ -38,10 +63,92 @@
                 </GroupBox>
                 <GroupBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Customize the look of Workflow Timer." Header="Appearance" Margin="0,0,0,10">
                     <StackPanel Margin="10">
-                        <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Choose a light or dark color scheme." Text="Theme"/>
-                        <ComboBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Preview a theme immediately. Save to keep it or Cancel to revert." x:Name="ThemeBox" Margin="0,4,0,0"/>
-                        <TextBlock Text="Theme changes are previewed immediately. Save to keep the selected theme or Cancel to restore it."
+                        <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Choose Light, Dark, or a custom RGB color scheme." Text="Theme"/>
+                        <ComboBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Choose Light, Dark or Custom. RGB swatches preview custom colors; Save applies the theme."
+                                  x:Name="ThemeBox" Margin="0,4,0,0"
+                                  Background="{DynamicResource WorkflowInputBrush}"
+                                  Foreground="{DynamicResource WorkflowInputTextBrush}">
+
+                        </ComboBox>
+                        <TextBlock Text="Theme colors preview immediately in both windows. Save keeps changes; Cancel restores the saved appearance."
                                    TextWrapping="Wrap" Margin="0,5,0,0"/>
+                        <Border x:Name="CustomThemeEditor" Margin="0,12,0,2" Padding="10" 
+                                BorderBrush="{DynamicResource WorkflowBorderBrush}" BorderThickness="1" CornerRadius="5"
+                                Visibility="Collapsed">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Reset custom colors" Click="ResetCustomColors_Click"
+                                            Padding="8,4" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="Custom Theme — 20 color roles" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock Text="Expand a group, then a color to edit RGB values. Each group has its own preview. Changes preview live; Save commits them."
+                                           TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <ItemsControl x:Name="CustomColorsList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Expander IsExpanded="False" Margin="0,3,0,6" BorderBrush="{DynamicResource WorkflowBorderBrush}" BorderThickness="0,0,0,1"
+                                                      Foreground="{DynamicResource WorkflowSettingsTextBrush}">
+                                                <Expander.Header>
+                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource WorkflowSettingsTextBrush}"/>
+                                                </Expander.Header>
+                                                <StackPanel Margin="8,4,0,8">
+                                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Expander Margin="0,2,0,3" IsExpanded="False" ToolTip="{Binding Description}" Foreground="{DynamicResource WorkflowSettingsTextBrush}">
+                                                                    <Expander.Header>
+                                                                        <DockPanel>
+                                                                            <Border DockPanel.Dock="Right" Width="42" Height="20" CornerRadius="3" Margin="8,0,0,0"
+                                                                                    Background="{Binding PreviewBrush}" BorderBrush="{DynamicResource WorkflowBorderBrush}" BorderThickness="1"/>
+                                                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{DynamicResource WorkflowSettingsTextBrush}"/>
+                                                                        </DockPanel>
+                                                                    </Expander.Header>
+                                                                    <StackPanel Margin="8,5,4,7">
+                                                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="RGB channels (0–255)" FontSize="12" Margin="0,0,0,5"/>
+                                                    <!-- Slider fields keep their existing two-way binding. -->
+                                                    <Grid Margin="0,2">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Red" VerticalAlignment="Center"/>
+                                                        <Slider Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding RValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="4,0,10,0"/>
+                                                        <TextBox Grid.Column="2" Text="{Binding R, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" HorizontalContentAlignment="Center"
+                                                                 GotKeyboardFocus="RgbInput_GotKeyboardFocus" PreviewMouseLeftButtonDown="RgbInput_PreviewMouseLeftButtonDown"/>
+                                                    </Grid>
+                                                    <Grid Margin="0,2">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Green" VerticalAlignment="Center"/>
+                                                        <Slider Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="4,0,10,0"/>
+                                                        <TextBox Grid.Column="2" Text="{Binding G, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" HorizontalContentAlignment="Center"
+                                                                 GotKeyboardFocus="RgbInput_GotKeyboardFocus" PreviewMouseLeftButtonDown="RgbInput_PreviewMouseLeftButtonDown"/>
+                                                    </Grid>
+                                                    <Grid Margin="0,2">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Blue" VerticalAlignment="Center"/>
+                                                        <Slider Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding BValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="4,0,10,0"/>
+                                                        <TextBox Grid.Column="2" Text="{Binding B, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" HorizontalContentAlignment="Center"
+                                                                 GotKeyboardFocus="RgbInput_GotKeyboardFocus" PreviewMouseLeftButtonDown="RgbInput_PreviewMouseLeftButtonDown"/>
+                                                    </Grid>
+                                                                    </StackPanel>
+                                                                </Expander>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <Border Background="{Binding PreviewBackground}" Padding="10" Margin="0,8,2,0" CornerRadius="4">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding PreviewTitle}" FontWeight="SemiBold" Foreground="{Binding PreviewForeground}"/>
+                                                            <TextBlock Text="{Binding PreviewDescription}" TextWrapping="Wrap" Foreground="{Binding PreviewForeground}" Margin="0,4,0,0"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Expander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="ContrastWarningText" TextWrapping="Wrap" Margin="0,2,0,6" Foreground="{DynamicResource WorkflowWarningBrush}"/>
+                                <TextBlock x:Name="CustomColorError" TextWrapping="Wrap" Foreground="{DynamicResource WorkflowWarningBrush}"/>
+                            </StackPanel>
+                        </Border>
                         <CheckBox x:Name="VisualGuidanceCheck" Content="Visual Guidance Indicators"
                                   Margin="0,12,0,0" ToolTipService.InitialShowDelay="450"
                                   ToolTipService.ShowDuration="20000"
@@ -69,11 +176,28 @@
                         <CheckBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Hide the floating timer without stopping the session." x:Name="HideWidgetCheck" Content="Hide widget" Margin="0,0,0,8"/>
                         <TextBlock Text="Keep the countdown running without showing the floating widget."
                                    TextWrapping="Wrap" Margin="0,0,0,10"/>
-                        <CheckBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Allow dragging the widget by its status or countdown." x:Name="FreeDragCheck" Content="Free drag" Margin="0,0,0,8"/>
+                        <CheckBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Allow dragging the widget by its status or countdown." x:Name="FreeDragCheck" Content="Free drag" Margin="0,0,0,0"/>
+                        <TextBlock Text="Free drag: drag the status label or countdown in either widget size. The last dragged position on the primary display is remembered."
+                                   TextWrapping="Wrap" Margin="0,5,0,10"/>
                         <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Turn off Free drag to choose a fixed location." Text="Fixed widget position"/>
                         <ComboBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Choose a screen location, or reuse the last dragged position. Disable Free drag first." x:Name="PositionBox" Margin="0,4,0,0" DisplayMemberPath="Value" SelectedValuePath="Key"/>
-                        <TextBlock Text="Free drag: drag the status label or countdown in either widget size. The last dragged position on the primary display is remembered."
-                                   TextWrapping="Wrap" Margin="0,5,0,0"/>
+                        <StackPanel Margin="0,14,0,10">
+                            <DockPanel>
+                                <TextBlock Text="Widget background opacity" FontWeight="SemiBold"/>
+                                <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                           Text="{Binding ElementName=WidgetOpacitySlider, Path=Value, StringFormat={}{0:P0}}"
+                                           FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <Slider x:Name="WidgetOpacitySlider" Minimum="0.20" Maximum="1.0" Value="0.85"
+                                    TickFrequency="0.05" IsSnapToTickEnabled="True" SmallChange="0.05" LargeChange="0.10"
+                                    AutoToolTipPlacement="TopLeft" AutoToolTipPrecision="2"
+                                    Margin="0,6,0,0" ToolTip="Change only the floating widget background opacity. Text and buttons remain fully opaque. Save to apply."/>
+                            <DockPanel>
+                                <TextBlock Text="20% · Most transparent" FontSize="12" Foreground="{DynamicResource WorkflowMutedBrush}"/>
+                                <TextBlock DockPanel.Dock="Right" Text=" - 100% · Opaque" FontSize="12"
+                                           Foreground="{DynamicResource WorkflowMutedBrush}"/>
+                            </DockPanel>
+                        </StackPanel>
                         <TextBlock Text="Use the minimize / expand button on the widget to switch between compact and full views."
                                    TextWrapping="Wrap" Margin="0,6,0,0"/>
                     </StackPanel>

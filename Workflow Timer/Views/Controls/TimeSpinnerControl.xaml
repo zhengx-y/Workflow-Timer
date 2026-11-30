@@ -5,7 +5,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="ArrowVisibility"/>
         <Style x:Key="SpinnerField" TargetType="TextBox">
-            <Setter Property="Background" Value="{DynamicResource WorkflowPanelBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -41,7 +41,7 @@
         <Style x:Key="SpinnerArrow" TargetType="RepeatButton">
             <Setter Property="Visibility" Value="{Binding ShowArrows, ElementName=SpinnerRoot, Converter={StaticResource ArrowVisibility}}"/>
             <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Background" Value="{DynamicResource WorkflowPanelBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource WorkflowCardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -60,7 +60,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="ArrowBorder" Property="BorderBrush" Value="{DynamicResource WorkflowTextBrush}"/>
-                                <Setter TargetName="ArrowBorder" Property="Background" Value="{DynamicResource WorkflowWindowBrush}"/>
+                                <Setter TargetName="ArrowBorder" Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ArrowBorder" Property="Opacity" Value="0.6"/>
