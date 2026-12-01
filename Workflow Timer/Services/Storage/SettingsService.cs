@@ -68,7 +68,17 @@ namespace Workflow_Timer.Services.Storage
                 throw new InvalidDataException("Reminder interval must be between 1 and 1440 minutes.");
             if (settings.SnoozeMinutes < 1 || settings.SnoozeMinutes > 1440)
                 throw new InvalidDataException("Snooze duration must be between 1 and 1440 minutes.");
+            ValidatePanelWidth(settings.NormalLeftPanelWidth, 220, 480, nameof(settings.NormalLeftPanelWidth));
+            ValidatePanelWidth(settings.NormalRightPanelWidth, 320, 550, nameof(settings.NormalRightPanelWidth));
+            ValidatePanelWidth(settings.MaximizedLeftPanelWidth, 220, 480, nameof(settings.MaximizedLeftPanelWidth));
+            ValidatePanelWidth(settings.MaximizedRightPanelWidth, 320, 550, nameof(settings.MaximizedRightPanelWidth));
             ValidateHotkeys(settings.Hotkeys);
+        }
+
+        private static void ValidatePanelWidth(double? width, double minimum, double maximum, string propertyName)
+        {
+            if (width.HasValue && (!double.IsFinite(width.Value) || width.Value < minimum || width.Value > maximum))
+                throw new InvalidDataException($"{propertyName} must be between {minimum} and {maximum}.");
         }
 
         private static void ValidateCustomColors(CustomThemeColors colors)

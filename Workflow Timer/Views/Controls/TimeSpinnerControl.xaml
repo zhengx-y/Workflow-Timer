@@ -5,8 +5,8 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="ArrowVisibility"/>
         <Style x:Key="SpinnerField" TargetType="TextBox">
-            <Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="1,0"/>

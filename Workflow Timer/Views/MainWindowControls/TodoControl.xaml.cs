@@ -11,6 +11,13 @@ namespace Workflow_Timer.Views.MainWindowControls
     {
         public TodoControl() => InitializeComponent();
 
+        // Rows are containers only; checkbox, title, description and delete remain interactive.
+        private void TaskList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is ListBox list && list.SelectedItems.Count > 0)
+                list.UnselectAll();
+        }
+
         private void AddTask_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is not TodoViewModel vm || !vm.CanEditTasks) return;

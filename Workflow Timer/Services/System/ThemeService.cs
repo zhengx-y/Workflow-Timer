@@ -9,119 +9,109 @@ namespace Workflow_Timer.Services.System
 {
     public static class ThemeService
     {
-        // Existing light and dark palettes are left untouched. Custom inherits the
-        // standard dark controls and changes only the three panel color pairs.
-        public static void Apply(AppThemeMode mode, CustomThemeColors? customColors = null)
+        // The same palette update is used by startup, preview, Save, and Cancel.
+        // Temporary applications do not change WPF's native ThemeMode while Settings
+        // is open: re-templating a live dialog previously broke ComboBoxes/scrolling.
+        // Persistence belongs exclusively to SettingsService, never to this method.
+        public static void Apply(AppThemeMode mode, CustomThemeColors? customColors = null,
+            bool temporary = false)
         {
             var app = Application.Current;
             if (app == null) return;
 
-            bool darkBase = mode != AppThemeMode.Light;
-            string file = darkBase ? "DarkTheme.xaml" : "LightTheme.xaml";
-            var palette = new ResourceDictionary
+            var resources = FindActivePalette(app);
+            if (resources == null)
             {
-                Source = new Uri("pack://application:,,,/Resources/Themes/" + file, UriKind.Absolute)
-            };
-            if (mode == AppThemeMode.Custom)
-            {
-                var colors = customColors ?? new CustomThemeColors();
-                SetColor(palette, "WorkflowTasksBrush", colors.LeftBackground);
-                SetColor(palette, "WorkflowPanelBrush", colors.CenterBackground);
-                SetColor(palette, "WorkflowHistoryBrush", colors.RightBackground);
-                SetColor(palette, "WorkflowTextBrush", colors.CenterForeground);
-                SetColor(palette, "WorkflowTasksForegroundColor", colors.LeftForeground);
-                SetColor(palette, "WorkflowHistoryForegroundColor", colors.RightForeground);
-                // Keep accent buttons and warning colors semantic, but default body text follows the panel.
-                
-                SetColor(palette, "WorkflowMutedBrush", colors.SecondaryText);
-                SetColor(palette, "WorkflowSurfaceBrush", colors.SurfaceBackground);
-                SetColor(palette, "WorkflowAccentBrush", colors.Accent);
-                SetColor(palette, "WorkflowSettingsBrush", colors.SettingsBackground);
-                SetColor(palette, "WorkflowWindowBrush", colors.MainBackground);
-                SetColor(palette, "WorkflowSettingsTextBrush", colors.SettingsForeground);
-                SetColor(palette, "WorkflowAccentTextBrush", colors.PrimaryButtonText);
-                SetColor(palette, "WorkflowSecondaryButtonBrush", colors.SecondaryButtonBackground);
-                SetColor(palette, "WorkflowSecondaryButtonTextBrush", colors.SecondaryButtonText);
-                SetColor(palette, "WorkflowInputBrush", colors.InputBackground);
-                SetColor(palette, "WorkflowInputTextBrush", colors.InputText);
-                SetColor(palette, "WorkflowWarningBrush", colors.WarningText);
-                SetColor(palette, "WorkflowDangerButtonBrush", colors.DestructiveButtonBackground);
-                SetColor(palette, "WorkflowDangerButtonTextBrush", colors.DestructiveButtonText);
-                SetColor(palette, "WorkflowHistoryTextBrush", colors.RightForeground);
+                // First application: register one palette dictionary, then retain it.
+                resources = new ResourceDictionary
+                {
+                    Source = PaletteUri(mode == AppThemeMode.Light)
+                };
+                app.Resources.MergedDictionaries.Insert(0, resources);
             }
 
-#pragma warning disable WPF0001
-            app.ThemeMode = darkBase ? global::System.Windows.ThemeMode.Dark : global::System.Windows.ThemeMode.Light;
-#pragma warning restore WPF0001
+            // Restore every standard color first, then layer Custom overrides on top.
+            // Avoid replacing ResourceDictionary or brush instances during a preview.
+            foreach (var entry in PaletteColors(mode == AppThemeMode.Light))
+                UpdateColor(resources, entry.Key, entry.Value);
 
-            var dictionaries = app.Resources.MergedDictionaries;
-            var previous = dictionaries.FirstOrDefault(dictionary =>
-                dictionary.Source?.OriginalString.EndsWith("/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) == true ||
-                dictionary.Source?.OriginalString.EndsWith("/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase) == true);
-            if (previous != null) dictionaries[dictionaries.IndexOf(previous)] = palette;
-            else dictionaries.Insert(0, palette);
+            if (mode == AppThemeMode.Custom)
+                ApplyCustomColors(resources, customColors ?? new CustomThemeColors());
+
+            if (!temporary)
+            {
+#pragma warning disable WPF0001
+                app.ThemeMode = mode == AppThemeMode.Light
+                    ? global::System.Windows.ThemeMode.Light
+                    : global::System.Windows.ThemeMode.Dark;
+#pragma warning restore WPF0001
+            }
         }
 
-        // Live preview only touches color resources in the existing palette. Importantly,
-        // no ThemeMode switch and no replacement of MergedDictionaries: re-templating
-        // the open Settings window previously broke scrolling and ComboBox interaction.
-        public static void Preview(AppThemeMode mode, CustomThemeColors? customColors = null)
-        {
-            var app = Application.Current;
-            if (app == null) return;
-            var dictionaries = app.Resources.MergedDictionaries;
-            var active = dictionaries.FirstOrDefault(dictionary =>
+        private static readonly global::System.Collections.Generic.Dictionary<bool,
+            global::System.Collections.Generic.Dictionary<string, Color>> PaletteCache = new();
+
+        private static Uri PaletteUri(bool light) =>
+            new("pack://application:,,,/Resources/Themes/" +
+                (light ? "LightTheme.xaml" : "DarkTheme.xaml"), UriKind.Absolute);
+
+        private static ResourceDictionary? FindActivePalette(Application app) =>
+            app.Resources.MergedDictionaries.FirstOrDefault(dictionary =>
                 dictionary.Source?.OriginalString.EndsWith("/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) == true ||
                 dictionary.Source?.OriginalString.EndsWith("/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase) == true);
-            if (active == null) return;
 
-            var source = new ResourceDictionary {
-                Source = new Uri("pack://application:,,,/Resources/Themes/" +
-                    (mode == AppThemeMode.Light ? "LightTheme.xaml" : "DarkTheme.xaml"), UriKind.Absolute)
-            };
-            // Restore standard palette values before applying custom overrides. Keep
-            // non-color templates/styles untouched until Save commits the actual mode.
+        private static global::System.Collections.Generic.Dictionary<string, Color> PaletteColors(bool light)
+        {
+            if (PaletteCache.TryGetValue(light, out var cached)) return cached;
+            var source = new ResourceDictionary { Source = PaletteUri(light) };
+            var colors = new global::System.Collections.Generic.Dictionary<string, Color>();
             foreach (global::System.Collections.DictionaryEntry entry in source)
             {
                 if (entry.Key is not string key) continue;
-                if (entry.Value is SolidColorBrush brush)
-                    UpdateColor(active, key, brush.Color);
-                else if (entry.Value is Color color)
-                    UpdateColor(active, key, color);
+                if (entry.Value is SolidColorBrush brush) colors[key] = brush.Color;
+                else if (entry.Value is Color color) colors[key] = color;
             }
-            if (mode == AppThemeMode.Custom)
-            {
-                var colors = customColors ?? new CustomThemeColors();
-                UpdateColor(active, "WorkflowTasksBrush", colors.LeftBackground);
-                UpdateColor(active, "WorkflowPanelBrush", colors.CenterBackground);
-                UpdateColor(active, "WorkflowHistoryBrush", colors.RightBackground);
-                UpdateColor(active, "WorkflowTextBrush", colors.CenterForeground);
-                UpdateColor(active, "WorkflowTasksForegroundColor", colors.LeftForeground);
-                UpdateColor(active, "WorkflowHistoryForegroundColor", colors.RightForeground);
-                UpdateColor(active, "WorkflowMutedBrush", colors.SecondaryText);
-                UpdateColor(active, "WorkflowSurfaceBrush", colors.SurfaceBackground);
-                UpdateColor(active, "WorkflowAccentBrush", colors.Accent);
-                UpdateColor(active, "WorkflowSettingsBrush", colors.SettingsBackground);
-                UpdateColor(active, "WorkflowWindowBrush", colors.MainBackground);
-                UpdateColor(active, "WorkflowSettingsTextBrush", colors.SettingsForeground);
-                UpdateColor(active, "WorkflowAccentTextBrush", colors.PrimaryButtonText);
-                UpdateColor(active, "WorkflowSecondaryButtonBrush", colors.SecondaryButtonBackground);
-                UpdateColor(active, "WorkflowSecondaryButtonTextBrush", colors.SecondaryButtonText);
-                UpdateColor(active, "WorkflowInputBrush", colors.InputBackground);
-                UpdateColor(active, "WorkflowInputTextBrush", colors.InputText);
-                UpdateColor(active, "WorkflowWarningBrush", colors.WarningText);
-                UpdateColor(active, "WorkflowDangerButtonBrush", colors.DestructiveButtonBackground);
-                UpdateColor(active, "WorkflowDangerButtonTextBrush", colors.DestructiveButtonText);
-                UpdateColor(active, "WorkflowHistoryTextBrush", colors.RightForeground);
-            }
+            PaletteCache[light] = colors;
+            return colors;
         }
 
-        // The Settings editor remains legible even with a user-selected light background.
-        private static string ContrastText(string hex)
+        private static void ApplyCustomColors(ResourceDictionary resources, CustomThemeColors colors)
         {
-            Color c = (Color)ColorConverter.ConvertFromString(hex);
-            double l = (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
-            return l > 0.53 ? "#171D27" : "#F1F1F1";
+            UpdateColor(resources, "WorkflowTasksBrush", colors.LeftBackground);
+            UpdateColor(resources, "WorkflowPanelBrush", colors.CenterBackground);
+            UpdateColor(resources, "WorkflowHistoryBrush", colors.RightBackground);
+            UpdateColor(resources, "WorkflowTextBrush", colors.CenterForeground);
+            UpdateColor(resources, "WorkflowTasksForegroundColor", colors.LeftForeground);
+            UpdateColor(resources, "WorkflowHistoryForegroundColor", colors.RightForeground);
+            UpdateColor(resources, "WorkflowHistoryTextBrush", colors.RightForeground);
+            UpdateColor(resources, "WorkflowMutedBrush", colors.SecondaryText);
+            UpdateColor(resources, "WorkflowSurfaceBrush", colors.SurfaceBackground);
+            UpdateColor(resources, "WorkflowAccentBrush", colors.Accent);
+            UpdateColor(resources, "WorkflowSettingsBrush", colors.SettingsBackground);
+            UpdateColor(resources, "WorkflowWindowBrush", colors.MainBackground);
+            UpdateColor(resources, "WorkflowSettingsTextBrush", colors.SettingsForeground);
+            UpdateColor(resources, "WorkflowAccentTextBrush", colors.PrimaryButtonText);
+            UpdateColor(resources, "WorkflowSecondaryButtonBrush", colors.SecondaryButtonBackground);
+            UpdateColor(resources, "WorkflowSecondaryButtonTextBrush", colors.SecondaryButtonText);
+            UpdateColor(resources, "WorkflowInputBrush", colors.InputBackground);
+            UpdateColor(resources, "WorkflowInputTextBrush", colors.InputText);
+            UpdateColor(resources, "WorkflowWarningBrush", colors.WarningText);
+            UpdateColor(resources, "WorkflowDangerButtonBrush", colors.DestructiveButtonBackground);
+            UpdateColor(resources, "WorkflowDangerButtonTextBrush", colors.DestructiveButtonText);
+            // Semantic visual text roles use existing editable custom colors.
+            UpdateColor(resources, "WorkflowTimerAccentBrush", colors.CenterForeground);
+            UpdateColor(resources, "WorkflowErrorBrush", colors.WarningText);
+            UpdateColor(resources, "WorkflowFocusBannerTextBrush", colors.CenterForeground);
+            UpdateColor(resources, "WorkflowFocusBannerMutedBrush", colors.SecondaryText);
+            UpdateColor(resources, "WorkflowFocusBannerBrush", colors.SurfaceBackground);
+            UpdateColor(resources, "WorkflowFocusBannerBlinkBrush", colors.SurfaceBackground);
+            UpdateColor(resources, "WorkflowFocusBannerBorderBrush", colors.Accent);
+            UpdateColor(resources, "WorkflowFocusBannerBlinkBorderBrush", colors.Accent);
+            UpdateColor(resources, "WorkflowSuccessButtonBrush", colors.Accent);
+            UpdateColor(resources, "WorkflowOverlayBorderBrush", colors.Accent);
+            // Retain the standard translucency of the overlay surface.
+            Color overlay = (Color)ColorConverter.ConvertFromString(colors.CenterBackground);
+            UpdateColor(resources, "WorkflowOverlayBrush", Color.FromArgb(0xA6, overlay.R, overlay.G, overlay.B));
         }
 
         // Mutate existing palette brushes wherever possible. This updates both DynamicResource
@@ -140,13 +130,5 @@ namespace Workflow_Timer.Services.System
                 resources[key] = new SolidColorBrush(color);
         }
 
-        private static void SetColor(ResourceDictionary resources, string key, string value)
-        {
-            var color = (Color)ColorConverter.ConvertFromString(value);
-            if (key.EndsWith("Color", StringComparison.Ordinal))
-                resources[key] = color;
-            else
-                resources[key] = new SolidColorBrush(color);
-        }
     }
 }

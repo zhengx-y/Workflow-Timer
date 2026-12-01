@@ -11,12 +11,12 @@
     <SolidColorBrush x:Key="WorkflowPanelBrush" Color="#FFF5F8FD"/>
     <SolidColorBrush x:Key="WorkflowTasksBrush" Color="#FFE6F3EB"/>
     <SolidColorBrush x:Key="WorkflowHistoryBrush" Color="#FFF0EAF8"/>
-    <SolidColorBrush x:Key="WorkflowAccentBrush" Color="#FF245FA5"/>
-    <SolidColorBrush x:Key="WorkflowAccentTextBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="WorkflowDangerButtonTextBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="WorkflowAccentBrush" Color="#FFB5D6F8"/>
+    <SolidColorBrush x:Key="WorkflowAccentTextBrush" Color="#FF172B40"/>
+    <SolidColorBrush x:Key="WorkflowDangerButtonTextBrush" Color="#FF401C24"/>
     <SolidColorBrush x:Key="WorkflowHistoryTextBrush" Color="#FF161616"/>
-    <SolidColorBrush x:Key="WorkflowDangerButtonBrush" Color="#FFAB3547"/>
-    <SolidColorBrush x:Key="WorkflowSuccessButtonBrush" Color="#FF237044"/>
+    <SolidColorBrush x:Key="WorkflowDangerButtonBrush" Color="#FFF2B6C0"/>
+    <SolidColorBrush x:Key="WorkflowSuccessButtonBrush" Color="#FFAAE0C2"/>
     <SolidColorBrush x:Key="WorkflowTimerAccentBrush" Color="#FF214F87"/>
     <Color x:Key="WorkflowTasksForegroundColor">#FF202020</Color>
     <Color x:Key="WorkflowHistoryForegroundColor">#FF202020</Color>

@@ -20,7 +20,17 @@
                     <Border x:Name="ButtonFrame" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="5" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <!-- Button labels must bind their actual text foreground to the Button.
+                             Inherited TextElement.Foreground loses to implicit TextBlock styles in
+                             nested panels, leaving themed labels white/black in Custom mode. -->
+                        <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter.ContentTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"/>
+                                </DataTemplate>
+                            </ContentPresenter.ContentTemplate>
+                        </ContentPresenter>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -215,5 +225,74 @@
                 </Trigger.ExitActions>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Theme-aware checkbox chrome: the checkmark uses primary-button text color
+         instead of WPF's system-defined black/white glyph. -->
+    <Style x:Key="WorkflowThemedCheckBox" TargetType="{x:Type CheckBox}">
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="CheckFrame" Width="16" Height="16" VerticalAlignment="Center"
+                                Background="{DynamicResource WorkflowInputBrush}"
+                                BorderBrush="{DynamicResource WorkflowBorderBrush}"
+                                BorderThickness="1" CornerRadius="3">
+                            <Grid>
+                                <Path x:Name="CheckMark" Visibility="Collapsed"
+                                      Data="M 3,8 L 6.5,11.5 L 13,4"
+                                      Stroke="{DynamicResource WorkflowAccentTextBrush}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <Rectangle x:Name="IndeterminateMark" Visibility="Collapsed"
+                                           Width="8" Height="2" RadiusX="1" RadiusY="1"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Fill="{DynamicResource WorkflowAccentTextBrush}"/>
+                            </Grid>
+                        </Border>
+                        <ContentPresenter Grid.Column="1" Margin="7,0,0,0"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          RecognizesAccessKey="True"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="CheckFrame" Property="Background" Value="{DynamicResource WorkflowAccentBrush}"/>
+                            <Setter TargetName="CheckFrame" Property="BorderBrush" Value="{DynamicResource WorkflowAccentBrush}"/>
+                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="CheckFrame" Property="Background" Value="{DynamicResource WorkflowAccentBrush}"/>
+                            <Setter TargetName="IndeterminateMark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="CheckFrame" Property="BorderBrush" Value="{DynamicResource WorkflowTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="CheckFrame" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Defaults for secondary windows and popup content. More specific window/panel
+         scopes remain free to override the appropriate semantic color roles. -->
+    <Style TargetType="{x:Type Button}" BasedOn="{StaticResource WorkflowSecondaryButton}"/>
+    <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource WorkflowThemedCheckBox}"/>
+    <Style TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/>
+    </Style>
+    <Style TargetType="{x:Type TextBox}">
+        <Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/>
     </Style>
 </ResourceDictionary>

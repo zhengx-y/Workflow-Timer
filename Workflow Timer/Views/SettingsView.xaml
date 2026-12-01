@@ -25,7 +25,7 @@
         <Style TargetType="Expander">
             <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
         </Style>
-        <Style TargetType="CheckBox">
+        <Style TargetType="CheckBox" BasedOn="{StaticResource WorkflowThemedCheckBox}">
             <Setter Property="Foreground" Value="{DynamicResource WorkflowSettingsTextBrush}"/>
         </Style>
         <Style TargetType="Label">
@@ -178,7 +178,7 @@
                                    TextWrapping="Wrap" Margin="0,0,0,10"/>
                         <CheckBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Allow dragging the widget by its status or countdown." x:Name="FreeDragCheck" Content="Free drag" Margin="0,0,0,0"/>
                         <TextBlock Text="Free drag: drag the status label or countdown in either widget size. The last dragged position on the primary display is remembered."
-                                   TextWrapping="Wrap" Margin="0,5,0,10"/>
+                                   TextWrapping="Wrap" Margin="0,5,0,10" Foreground="{DynamicResource WorkflowMutedBrush}"/>
                         <TextBlock ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Turn off Free drag to choose a fixed location." Text="Fixed widget position"/>
                         <ComboBox ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Choose a screen location, or reuse the last dragged position. Disable Free drag first." x:Name="PositionBox" Margin="0,4,0,0" DisplayMemberPath="Value" SelectedValuePath="Key"/>
                         <StackPanel Margin="0,14,0,10">

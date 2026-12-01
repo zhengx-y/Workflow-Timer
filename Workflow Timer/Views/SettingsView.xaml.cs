@@ -140,8 +140,8 @@ namespace Workflow_Timer.Views
             RefreshDirtyIndicator();
         }
 
-        // Preview color brushes without changing WPF ThemeMode or replacing dictionaries.
-        // This keeps the Settings scroll viewer and ComboBox templates stable.
+        // Apply the draft visually through the same theme engine as Save/Cancel.
+        // Do not change native WPF ThemeMode while this dialog remains open.
         private void PreviewTheme()
         {
             if (_populating || ThemeBox.SelectedItem is not AppThemeMode theme)
@@ -154,7 +154,7 @@ namespace Workflow_Timer.Views
             else ContrastWarningText.Text = string.Empty;
             // An invalid partial RGB edit does not disturb the last valid preview.
             if (theme != AppThemeMode.Custom || valid)
-                Workflow_Timer.Services.System.ThemeService.Preview(theme, colors);
+                Workflow_Timer.Services.System.ThemeService.Apply(theme, colors, temporary: true);
         }
 
         // A grouped preview is updated locally, without re-templating open controls.
@@ -228,7 +228,7 @@ namespace Workflow_Timer.Views
                 ("Panel text", "Task titles, headings and ordinary text", colors.LeftForeground));
             AddGroup("Center Panel — Timer & Scheduler", "Timer and schedule text preview", colors,
                 ("Panel background", "Timer, presets, scheduler background", colors.CenterBackground),
-                ("Panel text", "Timer countdown, labels, schedule and preset text", colors.CenterForeground));
+                ("Panel text", "Timer countdown, labels, overlay timer, scheduler, and preset text", colors.CenterForeground));
             AddGroup("Right Panel — History & Motivation", "History preview", colors,
                 ("Panel background", "History and motivation panel background", colors.RightBackground),
                 ("Panel text", "History numbers, recent sessions and motivation text", colors.RightForeground));
@@ -239,13 +239,14 @@ namespace Workflow_Timer.Views
                 ("Secondary button text", "Labels on secondary buttons", colors.SecondaryButtonText),
                 ("Input background", "Text fields, numeric boxes, dropdown entries", colors.InputBackground),
                 ("Input text", "Text entered in fields and selected preset labels", colors.InputText));
-            AddGroup("Shared UI & Settings", "Cards and Settings dialog", colors,
-                ("Secondary text", "Descriptions, timestamps and hints", colors.SecondaryText),
-                ("Card / list background", "To-Do cards, history entries and scheduled action list", colors.SurfaceBackground),
-                ("Settings background", "Settings dialog content background", colors.SettingsBackground),
-                ("Settings text", "Settings labels, descriptions and headings", colors.SettingsForeground));
+            AddGroup("Shared UI", "Cards, hints, and reusable surfaces", colors,
+                ("Secondary text", "Descriptions, timestamps, hints and reminder secondary text", colors.SecondaryText),
+                ("Card / list background", "Task cards, history entries, scheduler rows and reminder backgrounds", colors.SurfaceBackground));
+            AddGroup("Settings Window", "Settings dialog background and all standard labels", colors,
+                ("Settings background", "Settings window background", colors.SettingsBackground),
+                ("Settings text", "Settings labels, headings, checkbox labels and descriptions", colors.SettingsForeground));
             AddGroup("Warnings & Destructive Actions", "Validation messages and delete buttons", colors,
-                ("Warning text", "Scheduled-action path/URL warnings, incomplete actions and Settings warnings", colors.WarningText),
+                ("Warning text", "Validation errors, path/URL warnings and Settings warnings", colors.WarningText),
                 ("Delete button background", "Delete preset and Delete Data buttons", colors.DestructiveButtonBackground),
                 ("Delete button text", "Text on Delete preset and Delete Data buttons", colors.DestructiveButtonText));
             CustomColorsList.ItemsSource = null;
@@ -313,6 +314,8 @@ namespace Workflow_Timer.Views
                     case "Center Panel — Timer & Scheduler": PreviewBackground = HexBrush(colors.CenterBackground); PreviewForeground = HexBrush(colors.CenterForeground); break;
                     case "Right Panel — History & Motivation": PreviewBackground = HexBrush(colors.RightBackground); PreviewForeground = HexBrush(colors.RightForeground); break;
                     case "Buttons & Inputs": PreviewBackground = HexBrush(colors.Accent); PreviewForeground = HexBrush(colors.PrimaryButtonText); break;
+                    case "Shared UI": PreviewBackground = HexBrush(colors.SurfaceBackground); PreviewForeground = HexBrush(colors.SecondaryText); break;
+                    case "Settings Window": PreviewBackground = HexBrush(colors.SettingsBackground); PreviewForeground = HexBrush(colors.SettingsForeground); break;
                     case "Warnings & Destructive Actions": PreviewBackground = HexBrush(colors.DestructiveButtonBackground); PreviewForeground = HexBrush(colors.DestructiveButtonText); break;
                     default: PreviewBackground = HexBrush(colors.SettingsBackground); PreviewForeground = HexBrush(colors.SettingsForeground); break;
                 }

@@ -11,6 +11,7 @@
         Icon="pack://application:,,,/Resources/Icons/Workflow_Timer.ico"
         Width="1200" Height="900"
         WindowStartupLocation="Manual"
+        SizeChanged="MainWindow_SizeChanged"
         MinWidth="1200" MinHeight="700">
 
     <Window.Resources>
@@ -20,11 +21,11 @@
         <DockPanel DockPanel.Dock="Top" Margin="10,10,10,0" LastChildFill="False">
             <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Configure appearance, widget, reminders, sounds and shortcuts. Stop the timer before editing settings." DockPanel.Dock="Right" Content="Settings..." Padding="12,5" Style="{StaticResource WorkflowPrimaryButton}"
                     IsEnabled="{Binding CanEditSettings}" Click="SettingsButton_Click"/>
-            <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" DockPanel.Dock="Right" Content="{Binding ThemeToggleText}" Command="{Binding ToggleThemeCommand}"
+            <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" DockPanel.Dock="Right" Content="{Binding ThemeToggleText}" Style="{StaticResource WorkflowSecondaryButton}" Command="{Binding ToggleThemeCommand}"
                     ToolTip="Cycle through Light, Dark and Custom themes. Customize RGB colors in Settings." Margin="0,0,8,0" Padding="10,5"/>
-            <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Show or hide the history and motivation panel." x:Name="RightPanelButton" DockPanel.Dock="Right" Content="Hide history / motivation"
+            <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Show or hide the history and motivation panel." x:Name="RightPanelButton" Style="{StaticResource WorkflowSecondaryButton}" DockPanel.Dock="Right" Content="Hide history / motivation"
                     Margin="0,0,8,0" Padding="10,5" Click="ToggleRightPanel_Click"/>
-            <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Show or hide your to-do list." x:Name="LeftPanelButton" DockPanel.Dock="Left" Content="Hide tasks"
+            <Button ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Show or hide your to-do list." x:Name="LeftPanelButton" Style="{StaticResource WorkflowSecondaryButton}" DockPanel.Dock="Left" Content="Hide tasks"
                     Padding="10,5" Click="ToggleLeftPanel_Click"/>
         </DockPanel>
         <Border DockPanel.Dock="Top" Margin="10,8,10,0" Padding="12"
@@ -73,19 +74,19 @@
                     <SolidColorBrush x:Key="WorkflowTextBrush" Color="{DynamicResource WorkflowTasksForegroundColor}"/>
                     <SolidColorBrush x:Key="WorkflowTasksForegroundBrush" Color="{DynamicResource WorkflowTasksForegroundColor}"/>
                     <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/></Style>
-                    <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/></Style>
+                    <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/></Style>
                     <Style TargetType="ListBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/></Style>
                 </Grid.Resources>
                 <views:TodoControl x:Name="LeftPanel" DataContext="{Binding Todo}"/>
             </Grid>
-            <GridSplitter ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Drag to change the width of the task panel." x:Name="LeftSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Center"
+            <GridSplitter ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Drag to change the width of the task panel." x:Name="LeftSplitter" DragCompleted="PanelSplitter_DragCompleted" Grid.Column="1" Width="6" HorizontalAlignment="Center"
                           VerticalAlignment="Stretch" ResizeDirection="Columns"
                           ResizeBehavior="PreviousAndNext" Background="{DynamicResource WorkflowSplitterBrush}"
                           ShowsPreview="True"/>
             <Grid Grid.Column="2" Margin="0,0,0,10" Background="{DynamicResource WorkflowPanelBrush}" TextElement.Foreground="{DynamicResource WorkflowTextBrush}">
                 <Grid.Resources>
                     <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/></Style>
-                    <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/></Style>
+                    <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/></Style>
                     <Style TargetType="ListBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/></Style>
                 </Grid.Resources>
                     <ScrollViewer x:Name="CenterScrollViewer"
@@ -123,7 +124,7 @@
                         </StackPanel>
                     </ScrollViewer>
             </Grid>
-            <GridSplitter ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Drag to change the width of the history and motivation panel." x:Name="RightSplitter" Grid.Column="3" Width="6" HorizontalAlignment="Center"
+            <GridSplitter ToolTipService.InitialShowDelay="450" ToolTipService.ShowDuration="20000" ToolTipService.ShowOnDisabled="True" ToolTip="Drag to change the width of the history and motivation panel." x:Name="RightSplitter" DragCompleted="PanelSplitter_DragCompleted" Grid.Column="3" Width="6" HorizontalAlignment="Center"
                           VerticalAlignment="Stretch" ResizeDirection="Columns"
                           ResizeBehavior="PreviousAndNext" Background="{DynamicResource WorkflowSplitterBrush}"
                           ShowsPreview="True"/>
@@ -136,10 +137,10 @@
                     <SolidColorBrush x:Key="WorkflowTextBrush" Color="{DynamicResource WorkflowHistoryForegroundColor}"/>
                     <SolidColorBrush x:Key="WorkflowHistoryForegroundBrush" Color="{DynamicResource WorkflowHistoryForegroundColor}"/>
                     <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/></Style>
-                    <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/></Style>
+                    <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowInputTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowInputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource WorkflowBorderBrush}"/></Style>
                     <Style TargetType="ListBox"><Setter Property="Foreground" Value="{DynamicResource WorkflowTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkflowSurfaceBrush}"/></Style>
                 </ScrollViewer.Resources>
-                <StackPanel VerticalAlignment="Top">
+                <StackPanel VerticalAlignment="Top" Width="{Binding ViewportWidth, ElementName=RightPanel}">
                     <views:MotivationControl/>
                     <views:HistoryControl/>
                 </StackPanel>

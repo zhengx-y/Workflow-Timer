@@ -449,6 +449,36 @@ namespace Workflow_Timer.Viewmodels
             CurrentSettings = candidate;
         }
 
+        // Save the width for precisely one window state. This is intentionally
+        // independent of general Settings editing and WindowState persistence.
+        public void SavePanelWidth(bool maximized, bool leftPanel, double width)
+        {
+            if (SettingsLoadWarning != null || DataManagementService.ResetInProgress || !double.IsFinite(width))
+                return;
+
+            double minimum = leftPanel ? 220 : 320;
+            double maximum = leftPanel ? 480 : 550;
+            width = Math.Clamp(width, minimum, maximum);
+            double? existing = maximized
+                ? (leftPanel ? CurrentSettings.MaximizedLeftPanelWidth : CurrentSettings.MaximizedRightPanelWidth)
+                : (leftPanel ? CurrentSettings.NormalLeftPanelWidth : CurrentSettings.NormalRightPanelWidth);
+            if (existing.HasValue && Math.Abs(existing.Value - width) < 0.5) return;
+
+            var candidate = CurrentSettings.Copy();
+            if (maximized)
+            {
+                if (leftPanel) candidate.MaximizedLeftPanelWidth = width;
+                else candidate.MaximizedRightPanelWidth = width;
+            }
+            else
+            {
+                if (leftPanel) candidate.NormalLeftPanelWidth = width;
+                else candidate.NormalRightPanelWidth = width;
+            }
+            _settingsService.Save(candidate);
+            CurrentSettings = candidate;
+        }
+
         public void SaveTutorialPreference(bool neverShow)
         {
             if (SettingsLoadWarning != null)
@@ -478,6 +508,13 @@ namespace Workflow_Timer.Viewmodels
             if (!CanEditSettings)
                 throw new InvalidOperationException("Stop the timer before changing settings.");
 
+            // Layout is managed by the main window, not the Settings dialog.
+            // Preserve any splitter changes made since the dialog opened.
+            settings.NormalLeftPanelWidth = CurrentSettings.NormalLeftPanelWidth;
+            settings.NormalRightPanelWidth = CurrentSettings.NormalRightPanelWidth;
+            settings.MaximizedLeftPanelWidth = CurrentSettings.MaximizedLeftPanelWidth;
+            settings.MaximizedRightPanelWidth = CurrentSettings.MaximizedRightPanelWidth;
+            settings.MainWindowMaximized = CurrentSettings.MainWindowMaximized;
             settings.LeftPanelVisible = CurrentSettings.LeftPanelVisible;
             settings.RightPanelVisible = CurrentSettings.RightPanelVisible;
             SettingsService.Validate(settings);

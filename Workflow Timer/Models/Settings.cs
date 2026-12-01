@@ -12,6 +12,14 @@ namespace Workflow_Timer.Models
         public bool MinimizeToTray { get; set; } = false;
         // Only normal/maximized are persisted; minimized is never a startup state.
         public bool MainWindowMaximized { get; set; } = false;
+        // Independent, user-chosen widths for maximized mode (device-independent pixels).
+        // Nullable for backwards compatibility: older settings use the initial layout.
+        public double? MaximizedLeftPanelWidth { get; set; }
+        public double? MaximizedRightPanelWidth { get; set; }
+        // Normal-window sizes are independent of maximized sizes. Automatic
+        // shrinkage updates these values; expanding the window does not widen them.
+        public double? NormalLeftPanelWidth { get; set; }
+        public double? NormalRightPanelWidth { get; set; }
         // Existing settings without these fields retain their original expanded layout.
         public bool LeftPanelVisible { get; set; } = true;
         public bool RightPanelVisible { get; set; } = true;

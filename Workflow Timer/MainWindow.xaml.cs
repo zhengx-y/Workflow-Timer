@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -39,16 +39,22 @@ namespace Workflow_Timer
         private const double RightPanelMax = 550;
         private const double CenterPanelMin = 500;
         private const double SplitterWidth = 8;
-        private double _leftExpandedWidth = LeftPanelMin;
-        private double _rightExpandedWidth = RightPanelMin;
+        // These are actual independent layout values, not snapshots of the same Grid columns.
+        private double _normalLeftWidth = LeftPanelMin;
+        private double _normalRightWidth = RightPanelMin;
+        private double _maximizedLeftWidth = LeftPanelMin;
+        private double _maximizedRightWidth = RightPanelMin;
+        private bool _restoringLayout;
+        private bool _fittingSidePanels;
         private bool _leftCollapsed;
         private bool _rightCollapsed;
+        private int _layoutVersion;
 
         private void ToggleLeftPanel_Click(object sender, RoutedEventArgs e)
         {
             if (!_leftCollapsed)
             {
-                _leftExpandedWidth = Math.Clamp(LeftPanelColumn.ActualWidth, LeftPanelMin, LeftPanelMax);
+                RememberCurrentPanelWidth(left: true);
                 _leftCollapsed = true;
                 HidePanel(LeftPanelColumn, LeftSplitterColumn, LeftPanel, LeftSplitter);
                 LeftPanelButton.Content = "Show tasks";
@@ -57,9 +63,9 @@ namespace Workflow_Timer
             {
                 _leftCollapsed = false;
                 ShowPanel(LeftPanelColumn, LeftSplitterColumn, LeftPanel, LeftSplitter,
-                    LeftPanelMin, LeftPanelMax, _leftExpandedWidth);
+                    LeftPanelMin, LeftPanelMax, WindowState == WindowState.Maximized ? _maximizedLeftWidth : _normalLeftWidth);
                 LeftPanelButton.Content = "Hide tasks";
-                FitSidePanels(preferRight: false);
+                if (WindowState == WindowState.Normal) FitSidePanels(preferRight: false);
             }
             RememberPanelVisibility();
         }
@@ -68,7 +74,7 @@ namespace Workflow_Timer
         {
             if (!_rightCollapsed)
             {
-                _rightExpandedWidth = Math.Clamp(RightPanelColumn.ActualWidth, RightPanelMin, RightPanelMax);
+                RememberCurrentPanelWidth(left: false);
                 _rightCollapsed = true;
                 HidePanel(RightPanelColumn, RightSplitterColumn, RightPanel, RightSplitter);
                 RightPanelButton.Content = "Show history / motivation";
@@ -77,9 +83,9 @@ namespace Workflow_Timer
             {
                 _rightCollapsed = false;
                 ShowPanel(RightPanelColumn, RightSplitterColumn, RightPanel, RightSplitter,
-                    RightPanelMin, RightPanelMax, _rightExpandedWidth);
+                    RightPanelMin, RightPanelMax, WindowState == WindowState.Maximized ? _maximizedRightWidth : _normalRightWidth);
                 RightPanelButton.Content = "Hide history / motivation";
-                FitSidePanels(preferRight: true);
+                if (WindowState == WindowState.Normal) FitSidePanels(preferRight: true);
             }
             RememberPanelVisibility();
         }
@@ -149,40 +155,197 @@ namespace Workflow_Timer
 
         private void PanelGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (e.WidthChanged && LeftPanelColumn != null && RightPanelColumn != null)
+            if (e.WidthChanged && WindowState == WindowState.Normal && !_restoringLayout)
                 FitSidePanels(preferRight: true);
         }
 
-        // Keep the central column reachable when the window shrinks or a panel reopens.
-        // GridSplitter itself respects the center and side-column minima while dragging.
-        private void FitSidePanels(bool preferRight)
+        private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (PanelGrid.ActualWidth <= 0) return;
-            double left = _leftCollapsed ? 0 : LeftPanelColumn.Width.Value;
-            double right = _rightCollapsed ? 0 : RightPanelColumn.Width.Value;
-            double available = PanelGrid.ActualWidth - CenterPanelMin -
-                (_leftCollapsed ? 0 : SplitterWidth) - (_rightCollapsed ? 0 : SplitterWidth);
-            double excess = Math.Max(0, left + right - available);
-            if (excess <= 0) return;
+            if (e.WidthChanged && WindowState == WindowState.Normal && !_restoringLayout)
+                FitSidePanels(preferRight: true);
+        }
 
-            void Shrink(ColumnDefinition column, double minimum, ref double width)
+        private static double SafePanelWidth(double? saved, double minimum, double maximum)
+            => saved is double width && double.IsFinite(width)
+                ? Math.Clamp(width, minimum, maximum) : minimum;
+
+        private void RememberCurrentPanelWidth(bool left)
+        {
+            if (_restoringLayout) return;
+            bool maximized = WindowState == WindowState.Maximized;
+            if (!maximized && WindowState != WindowState.Normal) return;
+            double width = left ? LeftPanelColumn.ActualWidth : RightPanelColumn.ActualWidth;
+            if (width <= 0) return;
+            width = Math.Clamp(width, left ? LeftPanelMin : RightPanelMin, left ? LeftPanelMax : RightPanelMax);
+            if (maximized)
             {
-                double amount = Math.Min(excess, Math.Max(0, width - minimum));
-                if (amount <= 0) return;
-                width -= amount;
-                excess -= amount;
-                column.Width = new GridLength(width);
-            }
-            if (preferRight)
-            {
-                if (!_rightCollapsed) Shrink(RightPanelColumn, RightPanelMin, ref right);
-                if (!_leftCollapsed) Shrink(LeftPanelColumn, LeftPanelMin, ref left);
+                if (left) _maximizedLeftWidth = width;
+                else _maximizedRightWidth = width;
             }
             else
             {
-                if (!_leftCollapsed) Shrink(LeftPanelColumn, LeftPanelMin, ref left);
-                if (!_rightCollapsed) Shrink(RightPanelColumn, RightPanelMin, ref right);
+                if (left) _normalLeftWidth = width;
+                else _normalRightWidth = width;
             }
+            PersistPanelWidth(maximized, left, width);
+        }
+
+        private void PersistPanelWidth(bool maximized, bool left, double width)
+        {
+            if (DataContext is not MainViewModel vm) return;
+            try { vm.SavePanelWidth(maximized, left, width); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not remember panel width: " + ex.Message,
+                    "Workflow Timer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void PanelSplitter_DragCompleted(object sender,
+            global::System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+        {
+            // ShowsPreview=True means WPF may commit the previewed GridLength AFTER
+            // this routed event. Reading ActualWidth synchronously can save the
+            // PRE-DRAG width, making later state restoration appear to do nothing.
+            bool left = sender == LeftSplitter;
+            if (!left && sender != RightSplitter) return;
+            WindowState dragState = WindowState;
+            int dragVersion = _layoutVersion;
+            TracePanelLayout(left ? "drag completed (left)" : "drag completed (right)");
+            Dispatcher.BeginInvoke(global::System.Windows.Threading.DispatcherPriority.ContextIdle,
+                new Action(() =>
+                {
+                    if (!IsLoaded || WindowState != dragState || dragVersion != _layoutVersion ||
+                        _restoringLayout || (left ? _leftCollapsed : _rightCollapsed)) return;
+                    // Read the committed pixel ColumnDefinition width, not the
+                    // preview adorner or a stale Width.Value from another layout.
+                    RememberCurrentPanelWidth(left);
+                    TracePanelLayout(left ? "drag saved (left)" : "drag saved (right)");
+                }));
+        }
+
+        // Small, opt-in-by-running diagnostic for distinguishing persistence errors
+        // from WPF layout overwrites. Inspect %TEMP%\WorkflowTimer-panel-layout.log.
+        private void TracePanelLayout(string action)
+        {
+            try
+            {
+                string path = global::System.IO.Path.Combine(
+                    global::System.IO.Path.GetTempPath(), "WorkflowTimer-panel-layout.log");
+                string message = $"{DateTime.Now:O} | {action} | state={WindowState} " +
+                    $"saved N=({_normalLeftWidth:F1},{_normalRightWidth:F1}) " +
+                    $"M=({_maximizedLeftWidth:F1},{_maximizedRightWidth:F1}) " +
+                    $"columns=({LeftPanelColumn.Width},{RightPanelColumn.Width}) " +
+                    $"actual=({LeftPanelColumn.ActualWidth:F1},{RightPanelColumn.ActualWidth:F1}) " +
+                    $"window={ActualWidth:F1} restoring={_restoringLayout}";
+                global::System.IO.File.AppendAllText(path, message + Environment.NewLine);
+            }
+            catch (Exception) { /* Diagnostics must never affect resizing. */ }
+        }
+
+        // Set BOTH side columns from a dedicated per-state layout. A state change
+        // does not read or overwrite the other state's saved dimensions.
+        private void RestorePanelLayout(WindowState targetState, int version)
+        {
+            if (version != _layoutVersion || WindowState != targetState) return;
+            try
+            {
+                TracePanelLayout("before restore");
+                // Writing GridLength directly is supported; force a layout pass so
+                // WPF calculates the new widths before normal-mode fitting runs.
+                if (!_leftCollapsed)
+                    LeftPanelColumn.Width = new GridLength(targetState == WindowState.Maximized
+                        ? _maximizedLeftWidth : _normalLeftWidth, GridUnitType.Pixel);
+                if (!_rightCollapsed)
+                    RightPanelColumn.Width = new GridLength(targetState == WindowState.Maximized
+                        ? _maximizedRightWidth : _normalRightWidth, GridUnitType.Pixel);
+                PanelGrid.UpdateLayout();
+                TracePanelLayout("after restore");
+            }
+            finally { _restoringLayout = false; }
+            if (targetState == WindowState.Normal) FitSidePanels(preferRight: true);
+        }
+
+        private void QueuePanelLayoutRestore(WindowState state)
+        {
+            if (state == WindowState.Minimized) return;
+            _restoringLayout = true;
+            int version = ++_layoutVersion;
+            TracePanelLayout("queued restore " + state);
+            // Apply the target state's widths immediately so drag-to-restore does
+            // not display the maximized panel layout in the normal-sized window.
+            // The later pass remains necessary: Windows may resize/re-measure the
+            // Grid again while the native title-bar drag completes.
+            if (!_leftCollapsed)
+                LeftPanelColumn.Width = new GridLength(state == WindowState.Maximized
+                    ? _maximizedLeftWidth : _normalLeftWidth, GridUnitType.Pixel);
+            if (!_rightCollapsed)
+                RightPanelColumn.Width = new GridLength(state == WindowState.Maximized
+                    ? _maximizedRightWidth : _normalRightWidth, GridUnitType.Pixel);
+            TracePanelLayout("immediate restore " + state);
+            // Confirm the same values after Windows finishes native repositioning;
+            // the version guard prevents a stale callback touching a later state.
+            Dispatcher.BeginInvoke(global::System.Windows.Threading.DispatcherPriority.ContextIdle,
+                new Action(() => RestorePanelLayout(state, version)));
+        }
+
+        // Only normal mode automatically reduces widths. This reduction becomes
+        // the new normal-mode preference; maximizing never affects it.
+        private void FitSidePanels(bool preferRight)
+        {
+            if (_fittingSidePanels || _restoringLayout || WindowState != WindowState.Normal ||
+                PanelGrid == null || !IsLoaded) return;
+
+            double viewport = PanelGrid.ActualWidth;
+            if (Content is FrameworkElement content && content.ActualWidth > 0)
+                viewport = Math.Min(viewport,
+                    content.ActualWidth - PanelGrid.Margin.Left - PanelGrid.Margin.Right);
+            if (viewport <= 0) return;
+
+            _fittingSidePanels = true;
+            try
+            {
+                double left = _leftCollapsed ? 0 : LeftPanelColumn.ActualWidth;
+                double right = _rightCollapsed ? 0 : RightPanelColumn.ActualWidth;
+                if (!_leftCollapsed && left <= 0) left = LeftPanelColumn.Width.Value;
+                if (!_rightCollapsed && right <= 0) right = RightPanelColumn.Width.Value;
+                double available = Math.Max(0, viewport - CenterPanelMin -
+                    (_leftCollapsed ? 0 : SplitterWidth) - (_rightCollapsed ? 0 : SplitterWidth));
+                double excess = Math.Max(0, left + right - available);
+                if (excess < 0.5) return;
+
+                void Shrink(double minimum, ref double width)
+                {
+                    double reduction = Math.Min(excess, Math.Max(0, width - minimum));
+                    width -= reduction;
+                    excess -= reduction;
+                }
+                if (preferRight)
+                {
+                    if (!_rightCollapsed) Shrink(RightPanelMin, ref right);
+                    if (!_leftCollapsed) Shrink(LeftPanelMin, ref left);
+                }
+                else
+                {
+                    if (!_leftCollapsed) Shrink(LeftPanelMin, ref left);
+                    if (!_rightCollapsed) Shrink(RightPanelMin, ref right);
+                }
+                if (!_leftCollapsed && Math.Abs(LeftPanelColumn.Width.Value - left) > 0.5)
+                {
+                    LeftPanelColumn.Width = new GridLength(left);
+                    _normalLeftWidth = left;
+                    PersistPanelWidth(maximized: false, left: true, width: left);
+                    TracePanelLayout("normal auto-shrink left");
+                }
+                if (!_rightCollapsed && Math.Abs(RightPanelColumn.Width.Value - right) > 0.5)
+                {
+                    RightPanelColumn.Width = new GridLength(right);
+                    _normalRightWidth = right;
+                    PersistPanelWidth(maximized: false, left: false, width: right);
+                    TracePanelLayout("normal auto-shrink right");
+                }
+            }
+            finally { _fittingSidePanels = false; }
         }
 
         public MainWindow()
@@ -192,6 +355,10 @@ namespace Workflow_Timer
 
             var viewModel = new MainViewModel();
             DataContext = viewModel;
+            _normalLeftWidth = SafePanelWidth(viewModel.CurrentSettings.NormalLeftPanelWidth, LeftPanelMin, LeftPanelMax);
+            _normalRightWidth = SafePanelWidth(viewModel.CurrentSettings.NormalRightPanelWidth, RightPanelMin, RightPanelMax);
+            _maximizedLeftWidth = SafePanelWidth(viewModel.CurrentSettings.MaximizedLeftPanelWidth, LeftPanelMin, LeftPanelMax);
+            _maximizedRightWidth = SafePanelWidth(viewModel.CurrentSettings.MaximizedRightPanelWidth, RightPanelMin, RightPanelMax);
             RestorePanelVisibility(viewModel.CurrentSettings);
             _lastRestorableState = viewModel.CurrentSettings.MainWindowMaximized
                 ? WindowState.Maximized : WindowState.Normal;
@@ -205,6 +372,7 @@ namespace Workflow_Timer
             SourceInitialized += (_, _) => InitializeHotkeys();
             Loaded += (_, _) =>
             {
+                QueuePanelLayoutRestore(WindowState);
                 UpdateTray(viewModel);
                 if (DataContext is MainViewModel vm && vm.SettingsLoadWarning is string warning)
                     MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -354,6 +522,9 @@ namespace Workflow_Timer
         protected override void OnStateChanged(EventArgs e)
         {
             base.OnStateChanged(e);
+            if (PanelGrid != null) TracePanelLayout("state changed");
+            if (PanelGrid != null && WindowState != WindowState.Minimized)
+                QueuePanelLayoutRestore(WindowState);
             if (!_closing && !_restoringFromTray && IsVisible && WindowState != WindowState.Minimized)
                 _lastRestorableState = WindowState;
             if (!_closing && !_restoringFromTray && WindowState == WindowState.Minimized && _trayService != null &&
